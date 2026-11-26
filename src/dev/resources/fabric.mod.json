@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "filamcui_demo",
+  "version": "1.0.0",
+  "name": "FilaMCUI Development Demo",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.wiktorfila.filamcui.demo.DemoClient"],
+    "fabric-client-gametest": ["dev.wiktorfila.filamcui.demo.RenderingTest"]
+  },
+  "mixins": ["filamcui-demo.mixins.json"],
+  "depends": { "filamcui": "*" }
+}

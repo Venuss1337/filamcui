@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.wiktorfila.filamcui.demo.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["BenchmarkMixin", "GuiTimingMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

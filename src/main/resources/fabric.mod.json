@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "filamcui",
+  "version": "${version}",
+  "name": "FilaMCUI",
+  "description": "Native shader-driven rendering, glass materials, typography and animation for Minecraft interfaces.",
+  "authors": [
+    "Wiktor Fila"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Venuss1337/filamcui",
+    "sources": "https://github.com/Venuss1337/filamcui",
+    "issues": "https://github.com/Venuss1337/filamcui/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.wiktorfila.filamcui.client.FilaMcUiClient"
+    ]
+  },
+  "mixins": [
+    "filamcui.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "${minecraft_version}",
+    "java": ">=25",
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}

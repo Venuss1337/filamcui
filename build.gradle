@@ -1,0 +1,100 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+group = 'dev.wiktorfila'
+version = mod_version
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    def metadata = [
+        version: project.version.toString(),
+        minecraft_version: minecraft_version,
+        loader_version: loader_version,
+        fabric_api_version: fabric_api_version
+    ]
+    inputs.properties(metadata)
+
+    filesMatching('fabric.mod.json') {
+        expand(metadata)
+    }
+}
+
+jar {
+    from('LICENSE')
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            name = 'local'
+            url = layout.buildDirectory.dir('local-maven')
+        }
+    }
+}
+
+sourceSets {
+    dev {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+loom {
+    mods {
+        filamcui { sourceSet sourceSets.main }
+        filamcui_demo { sourceSet sourceSets.dev }
+    }
+    runs {
+        demo {
+            inherit client
+            source sourceSets.dev
+            def backend = providers.gradleProperty('graphicsBackend').orNull
+            if (backend != null) {
+                if (!(backend in ['opengl', 'vulkan'])) {
+                    throw new GradleException('graphicsBackend must be opengl or vulkan')
+                }
+                programArgs '--graphicsBackend', backend
+            }
+            runDir backend == null ? 'run/demo' : "run/demo-${backend}"
+            if (providers.gradleProperty('benchmark').isPresent()) {
+                vmArg '-Dfilamcui.benchmark=true'
+            }
+        }
+        renderingTest {
+            inherit demo
+            runDir 'run/rendering-test'
+            vmArg '-Dfabric.client.gametest=true'
+        }
+    }
+}
+
+check.dependsOn tasks.named('devClasses')
