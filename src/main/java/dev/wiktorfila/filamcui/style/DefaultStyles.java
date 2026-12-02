@@ -448,6 +448,8 @@ final class DefaultStyles {
             .padding(Insets.symmetric(0, theme.spacing().sm()))
             .hovered(h -> h.background(withAlpha(c.accent(), 0.22f), withAlpha(c.accent(), 0.15f), 90))
             .focused(f -> f.background(withAlpha(c.accent(), 0.22f), withAlpha(c.accent(), 0.15f), 90))
+            // Selected marks a keyboard highlight that does not move focus, as in suggestion lists.
+            .selected(s -> s.background(withAlpha(c.accent(), 0.22f), withAlpha(c.accent(), 0.15f), 90))
             .disabled(d -> d.foreground(c.textDisabled()))
             .build();
     }

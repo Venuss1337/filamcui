@@ -208,6 +208,17 @@ public abstract class Element<S extends Element<S>> implements LayoutNode {
         markLayoutDirty();
     }
 
+    /**
+     * Moves an existing child to another position among the children. Unlike removing and adding it again, the
+     * child stays attached, so its subscriptions and animations continue.
+     */
+    protected void moveChild(Element<?> child, int index) {
+        if (child.parent != this) throw new IllegalArgumentException("Not a child of this element");
+        children.remove(child);
+        children.add(Math.clamp(index, 0, children.size()), child);
+        markLayoutDirty();
+    }
+
     protected void clearChildren() {
         for (int i = children.size() - 1; i >= 0; i--) removeChild(children.get(i));
     }
