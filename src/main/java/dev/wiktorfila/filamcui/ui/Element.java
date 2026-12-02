@@ -755,6 +755,18 @@ public abstract class Element<S extends Element<S>> implements LayoutNode {
         }
     }
 
+    /**
+     * The pointer position in this element's own coordinates, for hover effects within an element, such as
+     * highlighting one segment of a bar. NaN when the element is not attached.
+     */
+    protected float pointerX() {
+        return root == null ? Float.NaN : (root.pointerX() - paintedLeft) / paintedScaleX;
+    }
+
+    protected float pointerY() {
+        return root == null ? Float.NaN : (root.pointerY() - paintedTop) / paintedScaleY;
+    }
+
     /** Moves keyboard focus here, if attached. */
     public void requestFocus() {
         if (root != null) root.focus(this, false);

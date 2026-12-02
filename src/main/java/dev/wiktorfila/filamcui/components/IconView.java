@@ -18,6 +18,9 @@ public final class IconView extends Element<IconView> {
     private float iconSize = Float.NaN;
     private Integer color;
     private Tone tone;
+    private enum ColorRole { INHERIT, SECONDARY, TERTIARY }
+
+    private ColorRole role = ColorRole.INHERIT;
 
     public IconView(Icon icon) {
         this.icon = Objects.requireNonNull(icon);
@@ -50,6 +53,18 @@ public final class IconView extends Element<IconView> {
         return this;
     }
 
+    /** The theme's secondary text color. */
+    public IconView secondary() {
+        role = ColorRole.SECONDARY;
+        return this;
+    }
+
+    /** The theme's tertiary text color, for decorative icons. */
+    public IconView tertiary() {
+        role = ColorRole.TERTIARY;
+        return this;
+    }
+
     private float resolvedSize() {
         if (!Float.isNaN(iconSize)) return iconSize;
         Theme theme = effectiveTheme();
@@ -72,6 +87,8 @@ public final class IconView extends Element<IconView> {
         int argb;
         if (color != null) argb = color;
         else if (tone != null) argb = context.theme().colors().tone(tone);
+        else if (role == ColorRole.SECONDARY) argb = context.theme().colors().textSecondary();
+        else if (role == ColorRole.TERTIARY) argb = context.theme().colors().textTertiary();
         else argb = context.contentColor();
         context.icon(icon, x, y, side, argb);
     }

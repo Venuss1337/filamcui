@@ -17,8 +17,11 @@ import dev.wiktorfila.filamcui.style.Themes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * The host of one interface: a screen, a HUD or anything else that draws elements. It owns the element tree, the
@@ -99,6 +102,7 @@ public final class UiRoot implements MotionContext {
     private double tooltipLastVisible = -10;
 
     private FocusListener focusListener;
+    private final Map<Class<?>, Object> services = new HashMap<>();
 
     /** Notified when focus moves, for narration. */
     @FunctionalInterface
@@ -153,6 +157,19 @@ public final class UiRoot implements MotionContext {
 
     public void setFocusListener(FocusListener listener) {
         focusListener = listener;
+    }
+
+    /**
+     * A per-interface helper object, created on first request. Components keep state that belongs to the whole
+     * interface here, such as the stack of toasts, instead of in global state, so separate screens never share it.
+     */
+    public <T> T service(Class<T> type, Function<UiRoot, T> factory) {
+        Object existing = services.get(type);
+        if (existing == null) {
+            existing = Objects.requireNonNull(factory.apply(this));
+            services.put(type, existing);
+        }
+        return type.cast(existing);
     }
 
     /** The cursor the hovered element asks for. The host applies it. */
@@ -471,6 +488,15 @@ public final class UiRoot implements MotionContext {
         return hovered;
     }
 
+    /** The pointer position in screen GUI units, as of the latest input or frame. */
+    public float pointerX() {
+        return pointerX;
+    }
+
+    public float pointerY() {
+        return pointerY;
+    }
+
     // ============================================================================================================
     // Pointer input. Coordinates are screen GUI units.
 
@@ -712,11 +738,11 @@ public final class UiRoot implements MotionContext {
         }
     }
 
-    /** The topmost overlay that has not started closing, ignoring the tooltip. */
+    /** The topmost overlay that has not started closing, ignoring passive ones such as tooltips and toasts. */
     public Overlay topOverlay() {
         for (int i = overlays.size() - 1; i >= 0; i--) {
             Overlay overlay = overlays.get(i);
-            if (overlay.isOpen() && overlay != tooltipOverlay) return overlay;
+            if (overlay.isOpen() && !overlay.passive) return overlay;
         }
         return null;
     }
@@ -837,7 +863,7 @@ public final class UiRoot implements MotionContext {
             bubble.setText(text.title().get(), text.detail() == null ? null : text.detail().get());
             tooltipOverlay = show(bubble, new OverlayPlacement.Anchored(target, OverlayPlacement.Side.ABOVE, Align.CENTER, 4, false))
                 .pointerTransparent()
-                .dismissOnEscape(false);
+                .passive();
             tooltipShownFor = target;
         } else if (!show && tooltipOverlay != null && tooltipOverlay.isOpen()) {
             tooltipOverlay.close();

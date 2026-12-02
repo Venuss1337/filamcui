@@ -31,6 +31,7 @@ public final class Overlay {
     boolean dismissOnOutsideClick;
     boolean dismissOnEscape = true;
     boolean pointerTransparent;
+    boolean passive;
     Element<?> returnFocusTo;
     private final List<Runnable> closeListeners = new ArrayList<>(1);
     private boolean closing;
@@ -67,6 +68,16 @@ public final class Overlay {
     public Overlay pointerTransparent() {
         pointerTransparent = true;
         content.pointerTransparent(true);
+        return this;
+    }
+
+    /**
+     * Takes the overlay out of Escape handling and light dismiss, and never gives it focus. For content that
+     * accompanies the interface rather than interrupting it, such as toasts and tooltips.
+     */
+    public Overlay passive() {
+        passive = true;
+        dismissOnEscape = false;
         return this;
     }
 
