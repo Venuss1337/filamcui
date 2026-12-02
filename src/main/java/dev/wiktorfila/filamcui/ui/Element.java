@@ -137,6 +137,7 @@ public abstract class Element<S extends Element<S>> implements LayoutNode {
     // Lifecycle
 
     private List<Watch<?>> watches;
+    private List<SubscriptionRequest<?>> subscriptionRequests;
     private List<Subscription> subscriptions;
     private List<Playback> playbacks;
     private boolean wantsFrames;
@@ -889,13 +890,25 @@ public abstract class Element<S extends Element<S>> implements LayoutNode {
         setWantsFrames(true);
     }
 
-    /** Subscribes while attached. The subscription closes automatically on detach. */
+    /**
+     * Subscribes {@code listener} while this element is attached: the subscription opens on attach and closes on
+     * detach, and opens again if the element is attached again, for example when the player returns to a screen.
+     * Prefer {@link #watch} for updating the element itself; use this to react immediately to every change.
+     */
     public <T> S subscribe(Observable<T> observable, Consumer<? super T> listener) {
-        if (subscriptions == null) subscriptions = new ArrayList<>(1);
-        Subscription subscription = observable.subscribe(listener);
-        subscriptions.add(subscription);
+        SubscriptionRequest<T> request = new SubscriptionRequest<>(Objects.requireNonNull(observable), Objects.requireNonNull(listener));
+        if (subscriptionRequests == null) subscriptionRequests = new ArrayList<>(1);
+        subscriptionRequests.add(request);
+        if (root != null) openSubscription(request);
         return self();
     }
+
+    private <T> void openSubscription(SubscriptionRequest<T> request) {
+        if (subscriptions == null) subscriptions = new ArrayList<>(1);
+        subscriptions.add(request.observable().subscribe(request.listener()));
+    }
+
+    private record SubscriptionRequest<T>(Observable<T> observable, Consumer<? super T> listener) {}
 
     /**
      * Plays an animation on this element's interface clock, sending each frame's value to {@code property}, for
@@ -940,6 +953,9 @@ public abstract class Element<S extends Element<S>> implements LayoutNode {
         if (wantsFrames) root.registerFrameElement(this);
         if (watches != null) {
             for (Watch<?> watch : watches) watch.check(true);
+        }
+        if (subscriptionRequests != null) {
+            for (SubscriptionRequest<?> request : subscriptionRequests) openSubscription(request);
         }
         for (Element<?> child : children) child.attach(newRoot);
         markLayoutDirty();

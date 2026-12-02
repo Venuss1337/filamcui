@@ -6,7 +6,7 @@
   "environment": "client",
   "entrypoints": {
     "client": ["dev.wiktorfila.filamcui.demo.DemoClient"],
-    "fabric-client-gametest": ["dev.wiktorfila.filamcui.demo.RenderingTest"]
+    "fabric-client-gametest": ["dev.wiktorfila.filamcui.demo.RenderingTest", "dev.wiktorfila.filamcui.demo.ShowcaseTest"]
   },
   "mixins": ["filamcui-demo.mixins.json"],
   "depends": { "filamcui": "*" }

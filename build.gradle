@@ -94,6 +94,11 @@ loom {
             runDir 'run/rendering-test'
             vmArg '-Dfabric.client.gametest=true'
         }
+        showcaseTest {
+            inherit demo
+            runDir 'run/showcase-test'
+            vmArgs '-Dfabric.client.gametest=true', '-Dfilamcui.showcaseTest=true'
+        }
     }
 }
 
