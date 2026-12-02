@@ -17,6 +17,7 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
@@ -30,6 +31,37 @@ public final class Canvas {
 
     public Canvas(GuiGraphicsExtractor graphics) {
         this.graphics = graphics;
+    }
+
+    /**
+     * The vanilla extractor this canvas draws into, for Minecraft drawing that FilaMCUI does not wrap. Vanilla
+     * calls ignore the canvas opacity, and must be balanced: restore any pose or scissor you push.
+     */
+    public GuiGraphicsExtractor graphics() {
+        return graphics;
+    }
+
+    /** The current opacity multiplier from enclosing {@link #transform} scopes, 0 to 1. */
+    public float opacity() {
+        return opacity;
+    }
+
+    /**
+     * Draws an item stack, as in an inventory, scaled to {@code size} GUI units (16 is vanilla size). With
+     * {@code decorations}, also draws the count and durability bar. Items are rendered by Minecraft and do not fade
+     * with the canvas opacity, so this skips drawing below half opacity rather than popping at the end of a fade.
+     */
+    public void item(ItemStack stack, float x, float y, float size, boolean decorations) {
+        if (stack.isEmpty() || opacity < 0.5f || !(size > 0)) return;
+        if (visible(new Rect(x, y, size, size)) == null) return;
+        float scale = size / 16f;
+        graphics.pose().pushMatrix().translate(x, y).scale(scale, scale);
+        try {
+            graphics.item(stack, 0, 0);
+            if (decorations) graphics.itemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+        } finally {
+            graphics.pose().popMatrix();
+        }
     }
 
     /** Force subsequent elements above earlier strata. Use when composing overlays. */

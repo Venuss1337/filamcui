@@ -207,7 +207,10 @@ final class DefaultStyles {
             .radius(theme.shape().controlsRounded() ? Style.PILL : theme.shape().medium())
             .font(theme.font(TextRole.BODY_STRONG))
             .padding(Insets.symmetric(0, Math.round(height * 0.62f)))
-            .focused(f -> f.border(focusWidth, c.focusRing()));
+            .focused(f -> f.border(focusWidth, c.focusRing()))
+            // Toggle buttons and selected tools: an accent tint, like a chip that is on.
+            .checked(k -> k.background(withAlpha(c.accent(), 0.3f), withAlpha(c.accent(), 0.2f), 90)
+                .borderColor(withAlpha(c.accent(), 0.65f)).foreground(c.text()));
     }
 
     // Two-state controls

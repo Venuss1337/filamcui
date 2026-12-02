@@ -28,7 +28,12 @@ public final class AbsoluteLayout {
         }
     }
 
-    static void place(LayoutNode child, LayoutProperties properties, float parentWidth, float parentHeight) {
+    /** Places one absolute child inside a parent box of the given size. */
+    public static void place(LayoutNode child, float parentWidth, float parentHeight) {
+        place(child, child.layoutProperties(), parentWidth, parentHeight);
+    }
+
+    private static void place(LayoutNode child, LayoutProperties properties, float parentWidth, float parentHeight) {
         Insets margin = properties.margin();
         Anchor anchor = properties.anchor() != null ? properties.anchor() : Anchor.TOP_LEFT;
         float left = properties.left();

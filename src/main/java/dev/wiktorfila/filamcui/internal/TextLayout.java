@@ -39,8 +39,21 @@ public final class TextLayout {
 
     private TextLayout() {}
 
+    /**
+     * Approximate metrics for unit tests, which have no render thread and therefore no fonts: every character is
+     * half an em wide and Inter's vertical proportions are used. Never enabled in the game.
+     */
+    private static volatile boolean headless;
+
+    public static void useHeadlessMetrics(boolean enabled) {
+        headless = enabled;
+    }
+
+    private static final float HEADLESS_ADVANCE = 0.5f;
+
     public static float width(TextStyle style, CharSequence text) {
         if (text.isEmpty()) return 0;
+        if (headless) return text.codePoints().count() * style.size() * HEADLESS_ADVANCE + style.tracking() * style.size() * Math.max(0, text.length() - 1);
         if (style.typeface().isMinecraft()) return minecraftWidth(text, 0, text.length()) * minecraftScale(style);
         FontFace face = Fonts.get(style.typeface().location());
         if (face == null) return minecraftWidth(text, 0, text.length()) * fallbackScale(style, null);
@@ -61,18 +74,21 @@ public final class TextLayout {
     }
 
     public static float capHeight(TextStyle style) {
+        if (headless) return style.size() * DEFAULT_CAP_RATIO;
         if (style.typeface().isMinecraft()) return MINECRAFT_CAP * minecraftScale(style);
         FontFace face = Fonts.get(style.typeface().location());
         return face == null ? style.size() * DEFAULT_CAP_RATIO : style.size() * face.capHeight / face.unitsPerEm;
     }
 
     public static float ascent(TextStyle style) {
+        if (headless) return style.size() * 0.97f;
         if (style.typeface().isMinecraft()) return MINECRAFT_CAP * minecraftScale(style);
         FontFace face = Fonts.get(style.typeface().location());
         return face == null ? MINECRAFT_CAP * fallbackScale(style, null) : style.size() * face.ascender / face.unitsPerEm;
     }
 
     public static float descent(TextStyle style) {
+        if (headless) return style.size() * 0.24f;
         if (style.typeface().isMinecraft()) return MINECRAFT_DESCENT * minecraftScale(style);
         FontFace face = Fonts.get(style.typeface().location());
         return face == null ? MINECRAFT_DESCENT * fallbackScale(style, null) : -style.size() * face.descender / face.unitsPerEm;
@@ -80,7 +96,7 @@ public final class TextLayout {
 
     /** True when every character comes from the style's own face, with no fallback runs. */
     public static boolean covers(TextStyle style, CharSequence text) {
-        if (style.typeface().isMinecraft()) return true;
+        if (headless || style.typeface().isMinecraft()) return true;
         FontFace face = Fonts.get(style.typeface().location());
         if (face == null) return false;
         for (int i = 0; i < text.length(); ) {
