@@ -33,4 +33,4 @@ Known gaps in FilaMCUI 2.0. Contributions are welcome; see [CONTRIBUTING.md](../
 ## Verification
 
 - The framework layer (layout, state, component painting) has not yet been benchmarked with the rendering benchmark harness; [PERFORMANCE.md](../PERFORMANCE.md) measures the drawing layer.
-- Automated in-game checks cover opening every showcase section and example in all four themes, GUI scales 2 to 4, a small window, overlays and in-world HUD scenes on OpenGL and Vulkan, plus world, disconnect, idle and reload lifecycles. Fullscreen switching and resource reload with the showcase open have not been automated.
+- Automated in-game checks cover every showcase section and example in all four themes, GUI scales 2 to 4, a small window, overlays and in-world HUD scenes on OpenGL and Vulkan; repeated opening and closing, resource reload with the showcase open, and opt-in screen replacement; and the world, disconnect, idle and reload lifecycles of the drawing layer. Fullscreen switching with the framework is not automated, because client game tests render into a fixed-size framebuffer.

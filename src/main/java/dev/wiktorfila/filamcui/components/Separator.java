@@ -1,5 +1,6 @@
 package dev.wiktorfila.filamcui.components;
 
+import dev.wiktorfila.filamcui.layout.Align;
 import dev.wiktorfila.filamcui.layout.Axis;
 import dev.wiktorfila.filamcui.layout.Constraints;
 import dev.wiktorfila.filamcui.layout.Size;
@@ -18,7 +19,7 @@ public final class Separator extends Element<Separator> {
     public Separator(Axis axis) {
         this.axis = axis;
         pointerTransparent(true);
-        alignSelf(dev.wiktorfila.filamcui.layout.Align.STRETCH);
+        alignSelf(Align.STRETCH);
     }
 
     @Override

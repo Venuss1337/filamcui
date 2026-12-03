@@ -56,7 +56,7 @@ See [State](state.md).
 
 - Elements start working when they are **attached** to a live root and stop when **detached**. Subscriptions an element opened through `subscribe` close on detach and reopen on attach. Watches only run while attached. Animations started with `play` stop on detach.
 - A `UiScreen` builds its tree once. Opening another screen on top detaches the tree; coming back attaches it again with its state intact. Closing the screen disposes its root.
-- Your own `State` objects are plain objects. They hold listeners only while something subscribes, so an interface that is gone leaves nothing behind.
+- Elements read observables and getters by polling once per frame, so they register no listeners on your objects; an interface that is gone leaves nothing behind in your state.
 - GPU resources (the frosted backdrop, glyph pages) are owned by FilaMCUI on the render thread and released on their own. See [Resources](resources.md).
 
 ## Threading

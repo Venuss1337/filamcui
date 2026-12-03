@@ -4,6 +4,7 @@ import static dev.wiktorfila.filamcui.components.Ui.*;
 
 import dev.wiktorfila.filamcui.components.Flex;
 import dev.wiktorfila.filamcui.layout.Align;
+import dev.wiktorfila.filamcui.style.TextRole;
 import dev.wiktorfila.filamcui.ui.Element;
 
 /**
@@ -33,7 +34,7 @@ final class Blocks {
 
     /** A setting: name and description on the left, the control on the right. */
     static Flex setting(String name, String description, Element<?> control) {
-        Flex text = column(text(name).role(dev.wiktorfila.filamcui.style.TextRole.BODY_STRONG), caption(description)).gap(2);
+        Flex text = column(text(name).role(TextRole.BODY_STRONG), caption(description)).gap(2);
         return row(text.shrink(1), spacer(), control).gap(10).align(Align.CENTER);
     }
 }

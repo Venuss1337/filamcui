@@ -7,6 +7,8 @@ import dev.wiktorfila.filamcui.demo.showcase.DashboardExample;
 import dev.wiktorfila.filamcui.demo.showcase.MenuExample;
 import dev.wiktorfila.filamcui.demo.showcase.SettingsExample;
 import dev.wiktorfila.filamcui.demo.showcase.ShowcaseScreen;
+import dev.wiktorfila.filamcui.internal.GlyphAtlas;
+import dev.wiktorfila.filamcui.screen.ScreenReplacements;
 import dev.wiktorfila.filamcui.screen.UiScreen;
 import dev.wiktorfila.filamcui.style.Theme;
 import dev.wiktorfila.filamcui.style.Themes;
@@ -15,10 +17,12 @@ import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 /**
  * Opens the showcase and its examples and saves screenshots for visual review: every section, other themes,
- * several GUI scales and window sizes, open overlays, and scenes in a world with the example HUD. Runs only with
+ * several GUI scales and window sizes, open overlays, and scenes in a world with the example HUD. It also checks
+ * opt-in screen replacement, which needs real vanilla screens. Runs only with
  * {@code -Dfilamcui.showcaseTest=true} (the {@code runShowcaseTest} task). Screenshots go to
  * {@code run/showcase-test/screenshots}.
  */
@@ -32,6 +36,7 @@ public final class ShowcaseTest implements FabricClientGameTest {
         if (!ENABLED) return;
         context.getInput().resizeWindow(1600, 900);
         scale(context, 2);
+        checkScreenReplacement(context);
 
         // Every section in the default theme, over the title panorama.
         for (String section : SECTIONS) {
@@ -69,6 +74,8 @@ public final class ShowcaseTest implements FabricClientGameTest {
         context.waitTicks(12);
         context.takeScreenshot("overlay-menu");
 
+        checkLifecycle(context);
+
         // Other GUI scales and a small window.
         scale(context, 3);
         show(context, "scale3-overview", () -> ShowcaseScreen.at(null, "OVERVIEW", Themes.FILA));
@@ -96,6 +103,59 @@ public final class ShowcaseTest implements FabricClientGameTest {
             context.runOnClient(client -> DemoClient.hudVisible = false);
             context.setScreen(() -> null);
         }
+    }
+
+    /**
+     * Screen replacement needs real screens, which only exist in a running game: the title screen is replaced
+     * while a replacement is registered, "classic menu" bypasses it once, and removing it restores vanilla.
+     */
+    private static void checkScreenReplacement(ClientGameTestContext context) {
+        context.runOnClient(client -> ScreenReplacements.replace(TitleScreen.class, vanilla -> new MenuExample(null)));
+        try {
+            context.setScreen(TitleScreen::new);
+            context.waitTicks(2);
+            expectScreen(context, MenuExample.class, "a registered replacement replaces the title screen");
+            context.runOnClient(client -> ScreenReplacements.openOriginal(new TitleScreen()));
+            context.waitTicks(2);
+            expectScreen(context, TitleScreen.class, "openOriginal shows the vanilla screen once");
+        } finally {
+            context.runOnClient(client -> ScreenReplacements.remove(TitleScreen.class));
+        }
+        context.setScreen(TitleScreen::new);
+        context.waitTicks(2);
+        expectScreen(context, TitleScreen.class, "removing the replacement restores vanilla");
+    }
+
+    /**
+     * Opening and closing repeatedly disposes each screen's root, and a resource reload with the showcase open
+     * keeps it drawing: the screenshot shows text and glass again after fonts and glyph pages were released.
+     * Fullscreen is not checked here, because client game tests render into a fixed-size framebuffer.
+     */
+    private static void checkLifecycle(ClientGameTestContext context) {
+        for (int i = 0; i < 5; i++) {
+            UiScreen screen = context.computeOnClient(client -> ShowcaseScreen.at(null, "CONTROLS", Themes.FILA));
+            context.setScreen(() -> screen);
+            context.waitTicks(3);
+            context.setScreen(() -> null);
+            context.waitTicks(2);
+            if (context.computeOnClient(client -> screen.ui()) != null) {
+                throw new AssertionError("A closed screen kept its interface root");
+            }
+        }
+
+        context.setScreen(() -> ShowcaseScreen.at(null, "TYPOGRAPHY", Themes.FILA));
+        context.waitTicks(10);
+        // Reloading releases fonts and glyph pages; open text must load them again on its next frame.
+        context.runOnClient(client -> client.reloadResourcePacks());
+        context.waitFor(client -> client.gui.overlay() == null, 2400);
+        context.waitFor(client -> GlyphAtlas.pages() > 0);
+        context.waitTicks(5);
+        context.takeScreenshot("after-reload");
+    }
+
+    private static void expectScreen(ClientGameTestContext context, Class<?> type, String expectation) {
+        Class<?> shown = context.computeOnClient(client -> client.gui.screen() == null ? null : client.gui.screen().getClass());
+        if (shown != type) throw new AssertionError("Expected " + type.getSimpleName() + " (" + expectation + ") but found " + shown);
     }
 
     private static void scale(ClientGameTestContext context, int scale) {

@@ -10,6 +10,7 @@ import dev.wiktorfila.filamcui.components.Popover;
 import dev.wiktorfila.filamcui.components.Toasts;
 import dev.wiktorfila.filamcui.layout.Align;
 import dev.wiktorfila.filamcui.style.Slots;
+import dev.wiktorfila.filamcui.style.TextRole;
 import dev.wiktorfila.filamcui.style.Tone;
 import dev.wiktorfila.filamcui.ui.Element;
 import dev.wiktorfila.filamcui.ui.Icons;
@@ -49,7 +50,7 @@ final class OverlaysSection {
 
         Button info = button("Popover").trailingIcon(Icons.CHEVRON_DOWN);
         info.onClick(() -> Popover.show(info, column(
-            text("Lantern Valley").role(dev.wiktorfila.filamcui.style.TextRole.BODY_STRONG),
+            text("Lantern Valley").role(TextRole.BODY_STRONG),
             caption("Survival · Normal · Last played today"),
             row(button("Play").variant(ButtonVariant.PRIMARY), button("Edit").variant(ButtonVariant.GHOST)).gap(5).margin(4, 0, 0, 0)
         ).gap(3).width(150)));

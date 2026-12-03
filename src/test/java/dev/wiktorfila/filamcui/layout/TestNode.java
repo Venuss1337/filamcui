@@ -1,5 +1,6 @@
 package dev.wiktorfila.filamcui.layout;
 
+import dev.wiktorfila.filamcui.geometry.Insets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -138,7 +139,7 @@ final class TestNode implements LayoutNode {
     }
 
     TestNode margin(float top, float right, float bottom, float left) {
-        properties.setMargin(dev.wiktorfila.filamcui.geometry.Insets.of(top, right, bottom, left));
+        properties.setMargin(Insets.of(top, right, bottom, left));
         return this;
     }
 }

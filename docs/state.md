@@ -88,7 +88,7 @@ var bar = progress(0f);
 return bar.watch(ping, value -> bar.progress(Math.min(1f, value / 300f)));
 ```
 
-`watch(() -> getter, consumer)` works with plain getters too, which is how the showcase samples frame times. `subscribe(observable, listener)` on an element is a subscription that closes on detach and reopens on attach.
+`watch(() -> getter, consumer)` works with plain getters too, which is how the showcase samples frame times. When you need every change rather than the latest value per frame, `element.subscribe(observable, listener)` is called synchronously on each change while the element is attached.
 
 ## Asynchronous data
 
@@ -107,8 +107,8 @@ Elements and `State` objects belong to the client thread. Never change them from
 
 There is nothing to unregister in normal use:
 
-- Watches and bindings are polled; they hold no listener on your objects.
-- Subscriptions made through elements (`text(state)`, `bind(state)`, `subscribe`) close when the element detaches.
-- A `State` holds listeners only while something subscribes. When a screen closes, its elements detach and the state is free to be collected with them, or to outlive them if your code keeps it.
+- Elements that show a value (`text(state)`, `bind(state)`, `bind(getter, setter)`, `watch`, `visible(observable)`) poll it once per frame while attached. They register no listener, so they never keep your objects or states alive.
+- Subscriptions opened with `element.subscribe(observable, listener)` close when the element detaches and reopen when it attaches again.
+- When a screen closes, its elements detach. Your `State` objects are then referenced only by your own code.
 
 If you call `State.subscribe` yourself, close the returned `Subscription` when you are done.
