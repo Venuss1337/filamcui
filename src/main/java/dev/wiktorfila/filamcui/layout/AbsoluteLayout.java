@@ -59,7 +59,8 @@ public final class AbsoluteLayout {
         } else if (!Float.isNaN(right)) {
             x = parentWidth - right - margin.right() - size.width();
         } else {
-            x = (parentWidth - size.width()) * anchor.x() + margin.left() - margin.right();
+            // The anchor positions the margin box: a corner anchor keeps the full margin from its edges.
+            x = margin.left() + (parentWidth - margin.horizontal() - size.width()) * anchor.x();
         }
         float y;
         if (!Float.isNaN(top)) {
@@ -67,7 +68,7 @@ public final class AbsoluteLayout {
         } else if (!Float.isNaN(bottom)) {
             y = parentHeight - bottom - margin.bottom() - size.height();
         } else {
-            y = (parentHeight - size.height()) * anchor.y() + margin.top() - margin.bottom();
+            y = margin.top() + (parentHeight - margin.vertical() - size.height()) * anchor.y();
         }
         child.place(x, y, size.width(), size.height());
     }

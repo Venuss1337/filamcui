@@ -134,6 +134,33 @@ class GridAndBoxLayoutTest {
     }
 
     @Test
+    void anchoredChildrenKeepTheirMarginFromTheAnchoredEdges() {
+        // Regression: the anchor offset used margin.left - margin.right, which cancelled a uniform margin, so
+        // corner panels with margin(8) touched the screen edges.
+        TestNode topLeft = TestNode.box(20, 10);
+        topLeft.properties.setPosition(Position.ABSOLUTE);
+        topLeft.properties.setAnchor(Anchor.TOP_LEFT);
+        topLeft.properties.setMargin(Insets.all(8));
+        TestNode bottomRight = TestNode.box(20, 10);
+        bottomRight.properties.setPosition(Position.ABSOLUTE);
+        bottomRight.properties.setAnchor(Anchor.BOTTOM_RIGHT);
+        bottomRight.properties.setMargin(Insets.all(8));
+        TestNode centred = TestNode.box(20, 10);
+        centred.properties.setPosition(Position.ABSOLUTE);
+        centred.properties.setAnchor(Anchor.CENTER);
+        centred.properties.setMargin(Insets.of(0, 0, 0, 10));
+        TestNode parent = TestNode.column(topLeft, bottomRight, centred);
+        parent.layout(100, 50);
+        assertEquals(8, topLeft.x, EPSILON);
+        assertEquals(8, topLeft.y, EPSILON);
+        assertEquals(72, bottomRight.x, EPSILON);
+        assertEquals(32, bottomRight.y, EPSILON);
+        // Centred within the box left over after the margin: 10 + (100 - 10 - 20) / 2.
+        assertEquals(45, centred.x, EPSILON);
+        assertEquals(20, centred.y, EPSILON);
+    }
+
+    @Test
     void stackAlignsEachLayerAndTakesTheLargestSize() {
         TestNode back = TestNode.box(60, 30);
         TestNode badge = TestNode.box(10, 10);

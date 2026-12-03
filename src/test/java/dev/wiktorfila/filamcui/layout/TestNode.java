@@ -15,6 +15,7 @@ final class TestNode implements LayoutNode {
     /** When positive, the node behaves like wrapping text: this many units of text in lines of intrinsicHeight. */
     float textLength;
     float baselineOffset = Float.NaN;
+    boolean keepsContentHeight;
     FlexLayout flex;
     GridLayout grid;
     StackLayout stack;
@@ -32,6 +33,7 @@ final class TestNode implements LayoutNode {
         TestNode node = new TestNode();
         node.textLength = length;
         node.intrinsicHeight = lineHeight;
+        node.keepsContentHeight = true;
         return node;
     }
 
@@ -82,6 +84,11 @@ final class TestNode implements LayoutNode {
             contentSize = content.clamp(intrinsicWidth, intrinsicHeight);
         }
         return BoxSizing.finish(properties, own, contentSize);
+    }
+
+    @Override
+    public boolean keepsContentHeight() {
+        return keepsContentHeight;
     }
 
     @Override

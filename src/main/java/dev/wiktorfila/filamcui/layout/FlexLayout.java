@@ -18,7 +18,8 @@ import java.util.Objects;
  *   <li><b>Flexible lengths.</b> On each line, positive free space goes to children with {@code grow}, in
  *   proportion to it. Negative free space is taken from children with {@code shrink}, in proportion to
  *   shrink times base size, so large children give up more. A child that hits its minimum or maximum is frozen
- *   at that limit and the rest is redistributed, exactly like CSS's "resolve flexible lengths" loop.</li>
+ *   at that limit and the rest is redistributed, like CSS's "resolve flexible lengths" loop. Children that grow
+ *   shrink before the others (see below).</li>
  *   <li><b>Cross sizes.</b> Children measure again at their final main size. A line is as tall (in a row) as its
  *   tallest child, or as the container when there is only one line and the container's cross size is fixed.
  *   Stretching children are then measured tight to the line.</li>
@@ -34,8 +35,15 @@ import java.util.Objects;
  * controls usually sit on a shared centre line. Change either with {@link #setAlignItems}.
  *
  * <h2>Differences from CSS</h2>
- * No reversed directions, no auto margins and no automatic minimum size: a child's minimum is its
- * {@code minWidth} or {@code minHeight}, or zero. Controls that must not shrink set {@code shrink(0)}.
+ * No reversed directions, no auto margins and almost no automatic minimum size: a child's minimum is its
+ * {@code minWidth} or {@code minHeight}, or zero, so text in a row wraps instead of forcing the row wider. The one
+ * exception is a child that {@linkplain LayoutNode#keepsContentHeight() keeps its content height} in a column,
+ * such as text. Controls that must not shrink set {@code shrink(0)}.
+ *
+ * <p>When a line is too long, children that {@code grow} shrink first, and the others only once those reach their
+ * minimums. In CSS every child would shrink together, so a fixed header above a growing scroll view would lose a
+ * little height whenever the content overflowed; here {@code column(header, scroll(content).grow(1))} keeps the
+ * header whole without extra settings.
  */
 public final class FlexLayout {
     private final Axis axis;
@@ -105,6 +113,8 @@ public final class FlexLayout {
         float hypotheticalSize;
         float target;
         boolean frozen;
+        /** Held at its size while growing siblings shrink first. */
+        boolean heldBack;
         /** Sign of the clamping correction in the current flex iteration: +1 hit minimum, -1 hit maximum. */
         float violation;
         float crossSize;
@@ -126,8 +136,13 @@ public final class FlexLayout {
             if (!Float.isNaN(basis)) {
                 item.baseSize = basis;
             } else {
-                Size measured = item.node.measure(itemConstraints(item, Float.NaN, maxMain, maxCross, crossTight));
+                // Content that keeps its height is measured without the column's limit, so its minimum is its
+                // real height rather than whatever space happens to be left.
+                boolean keepsHeight = axis == Axis.VERTICAL && item.node.keepsContentHeight();
+                float measureLimit = keepsHeight ? Constraints.INFINITE : maxMain;
+                Size measured = item.node.measure(itemConstraints(item, Float.NaN, measureLimit, maxCross, crossTight));
                 item.baseSize = axis.main(measured);
+                if (keepsHeight) item.minMain = Math.max(item.minMain, item.baseSize);
             }
             item.hypotheticalSize = Math.clamp(item.baseSize, item.minMain, item.maxMain);
         }
@@ -263,12 +278,17 @@ public final class FlexLayout {
     /**
      * CSS's "resolve flexible lengths". Distributes free space by grow or shrink factors, then freezes children
      * that would cross their minimum or maximum and repeats with the rest until nothing changes.
+     *
+     * <p>One deliberate difference: when a line is too long and some of its children grow, those children shrink
+     * first. A child that grows is the flexible region of its line, such as the scrolling body under a fixed
+     * header, so it gives space back before the header does. The other children shrink only once the growing ones
+     * reach their minimums.
      */
     private void resolveFlexibleLengths(List<Item> items, int start, int end, float space) {
         float hypotheticalSum = outerHypotheticalSum(items, start, end);
         boolean growing = hypotheticalSum < space;
-        float gaps = gap * Math.max(0, end - start - 1);
 
+        boolean anyGrowingChild = false;
         for (int i = start; i < end; i++) {
             Item item = items.get(i);
             float factor = growing ? item.node.layoutProperties().grow() : item.node.layoutProperties().shrink();
@@ -276,10 +296,38 @@ public final class FlexLayout {
                 || growing && item.baseSize > item.hypotheticalSize
                 || !growing && item.baseSize < item.hypotheticalSize;
             item.frozen = inflexible || !Float.isFinite(space);
+            item.heldBack = false;
             item.target = item.hypotheticalSize;
+            if (!item.frozen && item.node.layoutProperties().grow() > 0) anyGrowingChild = true;
         }
         if (!Float.isFinite(space)) return;
+        if (growing || !anyGrowingChild) {
+            distribute(items, start, end, space, growing);
+            return;
+        }
 
+        // Shrinking with growing children: hold the others at their sizes while the growing ones shrink.
+        for (int i = start; i < end; i++) {
+            Item item = items.get(i);
+            if (!item.frozen && item.node.layoutProperties().grow() == 0) {
+                item.frozen = true;
+                item.heldBack = true;
+            }
+        }
+        distribute(items, start, end, space, false);
+        float overflow = -space + gap * Math.max(0, end - start - 1);
+        for (int i = start; i < end; i++) {
+            Item item = items.get(i);
+            overflow += item.target + item.marginMain();
+            // The growing children are final; the held-back ones may still shrink.
+            item.frozen = !item.heldBack;
+        }
+        if (overflow > 0) distribute(items, start, end, space, false);
+    }
+
+    /** The iterative part of resolving flexible lengths, over the children not yet frozen. */
+    private void distribute(List<Item> items, int start, int end, float space, boolean growing) {
+        float gaps = gap * Math.max(0, end - start - 1);
         float initialFree = space - gaps;
         for (int i = start; i < end; i++) {
             Item item = items.get(i);

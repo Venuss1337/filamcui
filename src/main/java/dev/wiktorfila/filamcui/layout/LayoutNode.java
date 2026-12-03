@@ -25,6 +25,15 @@ public interface LayoutNode {
         return Float.NaN;
     }
 
+    /**
+     * True keeps this node at least as tall as it measures when a column runs short of space, as CSS's automatic
+     * minimum height does. Text answers true, since squeezed lines would overlap whatever follows. Containers answer
+     * false, so a scroll view nested in them can still be given less height than its content.
+     */
+    default boolean keepsContentHeight() {
+        return false;
+    }
+
     /** Positions the node. Coordinates are relative to the parent's border box. */
     void place(float x, float y, float width, float height);
 }

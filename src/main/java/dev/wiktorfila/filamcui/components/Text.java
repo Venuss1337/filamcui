@@ -200,6 +200,12 @@ public final class Text extends Element<Text> {
         return style.size() * Math.min(1.25f, effectiveLineHeight());
     }
 
+    /** A column short of space shrinks other children, never text: squeezed lines would overlap what follows. */
+    @Override
+    public boolean keepsContentHeight() {
+        return true;
+    }
+
     @Override
     protected Size measureContent(Constraints constraints) {
         if (effectiveTheme() == null) return Size.ZERO;

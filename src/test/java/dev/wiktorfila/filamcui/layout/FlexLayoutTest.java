@@ -186,4 +186,34 @@ class FlexLayoutTest {
         assertEquals(70, floating.x, EPSILON);
         assertEquals(30, floating.y, EPSILON);
     }
+
+    @Test
+    void textKeepsItsHeightInAShortColumnWhileOtherChildrenShrink() {
+        TestNode text = TestNode.text(30, 10);
+        TestNode box = TestNode.box(10, 10);
+        TestNode column = TestNode.column(text, box);
+        column.layout(10, 20);
+        // Three lines of text stay 30 tall and overflow; the box gives up all of its height.
+        assertEquals(30, text.height, EPSILON);
+        assertEquals(0, box.height, EPSILON);
+        assertEquals(30, box.y, EPSILON);
+    }
+
+    @Test
+    void growingChildrenShrinkBeforeFixedOnes() {
+        // Regression: with CSS shrinking, a header above a growing body lost height whenever the body overflowed.
+        TestNode header = TestNode.box(10, 20);
+        TestNode body = TestNode.box(10, 100).grow(1);
+        TestNode.column(header, body).layout(10, 60);
+        assertEquals(20, header.height, EPSILON);
+        assertEquals(40, body.height, EPSILON);
+
+        // Once the growing child reaches its minimum, the others shrink as usual.
+        TestNode header2 = TestNode.box(10, 20);
+        TestNode body2 = TestNode.box(10, 100).grow(1);
+        body2.properties.setMinHeight(Length.fixed(50));
+        TestNode.column(header2, body2).layout(10, 60);
+        assertEquals(10, header2.height, EPSILON);
+        assertEquals(50, body2.height, EPSILON);
+    }
 }
