@@ -1,3 +1,3 @@
 @AGENTS.md
 
-Contribution standards are in [CONTRIBUTING.md](CONTRIBUTING.md). The public API reference is [docs/GUIDE.md](docs/GUIDE.md).
+Contribution standards are in [CONTRIBUTING.md](CONTRIBUTING.md). The documentation starts at [docs/README.md](docs/README.md).

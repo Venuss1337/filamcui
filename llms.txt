@@ -1,0 +1,45 @@
+# FilaMCUI
+
+> FilaMCUI is a native interface framework for Minecraft 26.3 Fabric client mods (Java 25). It provides a retained element tree with flexbox and grid layout, more than fifty components, themes with state-aware styles, observable state, keyboard focus and narration, interruptible motion, screens, HUDs and opt-in vanilla screen replacement. It draws with Minecraft's own GUI pipeline on OpenGL and Vulkan; there is no browser, web view or HTML. Package root: `dev.wiktorfila.filamcui`.
+
+Key facts for generating correct code:
+
+- Build interfaces with the static factories in `dev.wiktorfila.filamcui.components.Ui` (`import static ...Ui.*`): `row`, `column`, `grid`, `stack`, `panel`, `card`, `scroll`, `text`, `title`, `heading`, `caption`, `label`, `button`, `iconButton`, `toggle`, `checkbox`, `slider`, `textField`, `select`, `segmented`, `tabs`, `tabView`, `list`, `table`, `tree`, `lineChart`, `barChart`, `progress`, `badge`, `item`, `playerHead`, `each`, `when`, `async`.
+- Settings are fluent and self-typed: `button("Save").variant(ButtonVariant.PRIMARY).onClick(this::save)`.
+- A screen extends `dev.wiktorfila.filamcui.screen.UiScreen` and returns its tree from `protected Element<?> build()`, which runs once. Open with `Minecraft.getInstance().gui.setScreen(screen)` (26.3 moved the screen to `gui`).
+- Units are GUI units (scaled pixels). Colours are sRGB ARGB ints. Prefer theme colours: `context.theme().colors().accent()`.
+- Rows centre children vertically; columns stretch them. Containers hug content. Use `grow(1)` to fill, `spacer()` to push apart, `anchor(Anchor.CENTER)` to position a panel on screen, `scroll(content).grow(1)` for scrolling regions.
+- Controls with values: `value(v)`, `onChange(listener)`, `bind(State<T>)`, or `bind(getter, setter)` for your own objects (the getter is read once per frame).
+- State: `State.of(v)`, `get`, `set`, `update`; `Observable.map`/`combine`; `ListState`. Only touch elements and state on the client thread; use `Ui.async(future, builder)` for background work.
+- Style: `element.style(s -> s.background(argb).border(w, argb).hovered(h -> h.background(argb)))`; `styleSlot(Slots.CARD)`; themes `Themes.FILA` (default), `GRAPHITE`, `PAPER`, `CRAFT`; derive with `Themes.FILA.toBuilder().accent(argb).build()`; apply with `UiScreen.setTheme` or `element.theme(theme)`.
+- Overlays: `Dialog.confirm(...).open(element)`, `Menu.create().item(...).showBelow(button)`, `Popover.show(anchor, content)`, `Toasts.show(root, Tone.SUCCESS, "Saved")`, `element.tooltip("Title", "Detail")`.
+- Motion: `AnimatedFloat(initial, Motion.GLIDE)` with `animateTo(target, context)` in `paint`; `element.play(Animation.tween(...), element::opacity)`; `MotionPreferences.setReducedMotion(true)`.
+- Custom components extend `Element<Self>` and override `measureContent(Constraints)` (return `constraints.clamp(w, h)`), `paint(PaintContext)` (call `super.paint` first), and input hooks such as `onPointerDown` (return true to capture).
+- Item stacks cannot be created on the title screen in 26.3; guard with `ItemView.itemsAvailable()`.
+- Key codes are SDL scancodes in 26.3; use `KeyPress` helpers (`isEnter`, `isEscape`, `hasControl`).
+
+## Documentation
+
+- [Documentation index](docs/README.md): all pages
+- [Getting started](docs/getting-started.md): dependency and first screen
+- [Core concepts](docs/concepts.md): elements, frame, units, ownership, threading
+- [Components](docs/components.md): every component with options and keyboard behaviour
+- [Screens](docs/screens.md): `UiScreen` lifecycle and settings
+- [Layout](docs/layout.md), [Flex](docs/flex.md), [Grid](docs/grid.md), [Absolute and stacked](docs/absolute.md)
+- [Styling](docs/styling.md), [Themes](docs/themes.md), [Typography](docs/typography.md), [Materials](docs/materials.md)
+- [State](docs/state.md), [Events and input](docs/events.md), [Navigation](docs/navigation.md), [Animation](docs/animation.md)
+- [Custom components](docs/custom-components.md), [Custom rendering](docs/custom-rendering.md)
+- [HUDs](docs/hud.md), [Vanilla integration](docs/vanilla-integration.md)
+- [Performance](docs/performance.md), [Resources](docs/resources.md), [Troubleshooting](docs/troubleshooting.md)
+- [Migrating from 1.0](docs/migration.md), [Limitations](docs/limitations.md), [Architecture](docs/ARCHITECTURE.md)
+
+## Examples
+
+- [Compiled documentation examples](src/dev/java/dev/wiktorfila/filamcui/demo/docs): the code quoted in the docs
+- [Showcase](src/dev/java/dev/wiktorfila/filamcui/demo/showcase): every component and four complete example applications, public API only
+
+## Optional
+
+- [Changelog](CHANGELOG.md)
+- [Rendering measurements](PERFORMANCE.md)
+- [Contributing](CONTRIBUTING.md)

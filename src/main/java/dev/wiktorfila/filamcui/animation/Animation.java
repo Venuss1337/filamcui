@@ -20,7 +20,7 @@ import java.util.Objects;
  * <p>Combinators: {@link #sequence} plays animations one after another, {@link #repeat} and
  * {@link #repeatForever} loop, {@link #reversed} plays backwards, {@link #alternating} goes back and forth and
  * {@link #delayed} waits first. To run several animations together, start several playbacks; see
- * {@link Playback#together}.
+ * {@link Playback#afterAll} to act when they have all finished.
  */
 public interface Animation {
     /** Length in seconds. {@link Double#POSITIVE_INFINITY} for animations that repeat forever. */

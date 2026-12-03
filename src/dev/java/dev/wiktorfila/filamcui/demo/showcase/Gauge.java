@@ -5,6 +5,7 @@ import dev.wiktorfila.filamcui.animation.Motion;
 import dev.wiktorfila.filamcui.layout.Constraints;
 import dev.wiktorfila.filamcui.layout.Size;
 import dev.wiktorfila.filamcui.render.Canvas;
+import dev.wiktorfila.filamcui.style.InteractionState;
 import dev.wiktorfila.filamcui.style.TextRole;
 import dev.wiktorfila.filamcui.ui.CursorKind;
 import dev.wiktorfila.filamcui.ui.Element;
@@ -124,7 +125,7 @@ final class Gauge extends Element<Gauge> {
         context.text(font, Math.round(shown * 100) + "", centerX, centerY + font.capHeight() / 2, colors.text(), Canvas.Align.CENTER);
         var small = context.theme().font(TextRole.LABEL);
         context.text(small, label, centerX, context.bottom() - 2, colors.textTertiary(), Canvas.Align.CENTER);
-        if (isFocused() && context.is(dev.wiktorfila.filamcui.style.InteractionState.FOCUSED)) {
+        if (context.is(InteractionState.FOCUSED)) {
             drawArc(context, centerX, centerY, radius + 4, 1, 0.75f, colors.focusRing());
         }
     }
