@@ -10,6 +10,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 public final class RenderingTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        // The showcase test shares this entrypoint list; each test runs only in its own task.
+        if (ShowcaseTest.ENABLED) return;
         TestWorldSave save;
         try (var world = context.worldBuilder().create()) {
             save = world.getWorldSave();

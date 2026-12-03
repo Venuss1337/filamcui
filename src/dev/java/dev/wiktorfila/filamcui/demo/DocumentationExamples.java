@@ -19,13 +19,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
- * The code shown in README.md and docs/GUIDE.md. It is compiled with the development source set so the
- * documentation cannot drift from the API. Keep the two in sync when either changes.
+ * The low-level drawing and motion code shown in docs/custom-rendering.md. It is compiled with the development
+ * source set so the documentation cannot drift from the API. Keep the two in sync when either changes. The
+ * framework examples are in the {@code docs} package next to this class.
  */
 final class DocumentationExamples {
     private DocumentationExamples() {}
 
-    // README: draw a panel
+    // custom-rendering: draw a panel
     static final Typeface BODY = new Typeface(Identifier.fromNamespaceAndPath("yourmod", "font/body.ttf"));
     static final TextStyle LABEL = BODY.at(6.5f);
     static final Material GLASS = new Material(
@@ -49,7 +50,7 @@ final class DocumentationExamples {
         }
     }
 
-    // README: animate a value
+    // custom-rendering: animate a value
     static final class Readout {
         private final MotionClock clock = new MotionClock();
         private final Spring shown = new Spring(0, 2.4, 1, 0);
@@ -62,7 +63,7 @@ final class DocumentationExamples {
         }
     }
 
-    // GUIDE: a screen with an opening transition and hover feedback
+    // custom-rendering: a screen with an opening transition and hover feedback
     static final class ExampleScreen extends Screen {
         private final MotionClock clock = new MotionClock();
         private final Timeline open = new Timeline(List.of(
@@ -101,7 +102,7 @@ final class DocumentationExamples {
         }
     }
 
-    // GUIDE: many chart columns in one draw
+    // custom-rendering: many chart columns in one draw
     static void columns(Canvas canvas, Rect plot, float[] milliseconds, float scale) {
         float[] xywh = new float[milliseconds.length * 4];
         int[] colors = new int[milliseconds.length];

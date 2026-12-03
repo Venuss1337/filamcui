@@ -1,4 +1,6 @@
 {
-  "key.filamcui.demo": "Open FilaMCUI demonstration",
-  "key.category.filamcui_demo.demo": "FilaMCUI Development"
+  "key.filamcui.demo": "Open the FilaMCUI showcase",
+  "key.category.filamcui_demo.demo": "FilaMCUI Development",
+  "key.filamcui.rendering": "Open the rendering demo",
+  "key.filamcui.hud": "Toggle the example HUD"
 }

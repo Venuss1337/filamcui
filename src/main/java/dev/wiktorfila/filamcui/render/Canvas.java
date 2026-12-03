@@ -17,11 +17,17 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
-/** Frame-local drawing API for a Minecraft GUI extraction callback. */
+/**
+ * Frame-local drawing API for a Minecraft GUI extraction callback. Create one per frame from the extractor that
+ * Minecraft passes to {@code Screen.extractRenderState} or a HUD element, draw, and drop it. Coordinates are GUI
+ * units and colors sRGB ARGB. Each call becomes a Minecraft GUI render state, so draw order is submission order.
+ */
 public final class Canvas {
+    /** Horizontal alignment of text relative to its anchor x. */
     public enum Align { LEFT, CENTER, RIGHT }
 
     private final GuiGraphicsExtractor graphics;
@@ -32,11 +38,46 @@ public final class Canvas {
         this.graphics = graphics;
     }
 
+    /**
+     * The vanilla extractor this canvas draws into, for Minecraft drawing that FilaMCUI does not wrap. Vanilla
+     * calls ignore the canvas opacity, and must be balanced: restore any pose or scissor you push.
+     */
+    public GuiGraphicsExtractor graphics() {
+        return graphics;
+    }
+
+    /** The current opacity multiplier from enclosing {@link #transform} scopes, 0 to 1. */
+    public float opacity() {
+        return opacity;
+    }
+
+    /**
+     * Draws an item stack, as in an inventory, scaled to {@code size} GUI units (16 is vanilla size). With
+     * {@code decorations}, also draws the count and durability bar. Items are rendered by Minecraft and do not fade
+     * with the canvas opacity, so this skips drawing below half opacity rather than popping at the end of a fade.
+     */
+    public void item(ItemStack stack, float x, float y, float size, boolean decorations) {
+        if (stack.isEmpty() || opacity < 0.5f || !(size > 0)) return;
+        if (visible(new Rect(x, y, size, size)) == null) return;
+        float scale = size / 16f;
+        graphics.pose().pushMatrix().translate(x, y).scale(scale, scale);
+        try {
+            graphics.item(stack, 0, 0);
+            if (decorations) graphics.itemDecorations(Minecraft.getInstance().font, stack, 0, 0);
+        } finally {
+            graphics.pose().popMatrix();
+        }
+    }
+
     /** Force subsequent elements above earlier strata. Use when composing overlays. */
     public void layer() {
         graphics.nextStratum();
     }
 
+    /**
+     * Translates and scales everything drawn until the scope closes, and multiplies its opacity. Close scopes in
+     * reverse order, ideally with try-with-resources. Text keeps its pixel size under scaling; use a larger font.
+     */
     public Scope transform(float x, float y, float scaleX, float scaleY, float opacity) {
         if (!(scaleX > 0 && scaleY > 0 && Float.isFinite(scaleX) && Float.isFinite(scaleY)
             && Float.isFinite(x) && Float.isFinite(y) && opacity >= 0 && opacity <= 1)) {
@@ -54,10 +95,15 @@ public final class Canvas {
         return new Scope(true);
     }
 
+    /** A square-cornered rectangle of one color. */
     public void rectangle(Rect rect, int argb) {
         surface(rect, Corners.uniform(0), Material.solid(argb));
     }
 
+    /**
+     * A rounded rectangle with a material: fill, border, shadow, grain, key light and optional frost, antialiased
+     * in the shader. The shadow is submitted first, so it sits beneath the surface.
+     */
     public void surface(Rect rect, Corners corners, Material material) {
         float alpha = opacity * material.opacity();
         if (rect.empty() || alpha <= 0) return;
@@ -82,6 +128,7 @@ public final class Canvas {
             corners, fill, alpha, frost, grain, light, edge, border, graphics.scissorStack.peek(), bounds));
     }
 
+    /** An antialiased segment with butt caps. A zero-length segment draws nothing. */
     public void line(float x0, float y0, float x1, float y1, float width, int argb) {
         if (x0 == x1 && y0 == y1) return;
         Rect bounds = new Rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
@@ -212,6 +259,7 @@ public final class Canvas {
         }
     }
 
+    /** The width of a Minecraft text component in its font, in GUI units. */
     public static int textWidth(Font font, Component value) {
         return font.width(value);
     }
@@ -239,6 +287,7 @@ public final class Canvas {
         return screenBounds(rect, graphics.pose()).intersection(clip == null ? viewport : clip);
     }
 
+    /** The pixel-aligned screen rectangle covering {@code rect} after the pose, used for scissors and culling. */
     static ScreenRectangle screenBounds(Rect rect, Matrix3x2fc matrix) {
         if (rect.empty()) return ScreenRectangle.empty();
         float x = rect.x(), y = rect.y(), r = rect.right(), b = rect.bottom();
@@ -257,6 +306,7 @@ public final class Canvas {
         return new ScreenRectangle(left, top, right - left, bottom - top);
     }
 
+    /** A transform or clip in effect until closed. Scopes must close in the reverse order they opened. */
     public final class Scope implements AutoCloseable {
         private final Scope previous = scope;
         private final float previousOpacity = opacity;
