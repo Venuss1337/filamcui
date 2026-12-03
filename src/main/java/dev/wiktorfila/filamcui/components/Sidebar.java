@@ -53,6 +53,8 @@ public final class Sidebar<T> extends ValueControl<T, Sidebar<T>> {
     public Sidebar() {
         super(null);
         column.setGap(1);
+        // A sidebar keeps its width when the page beside it has wide content; the page wraps instead.
+        shrink(0);
     }
 
     public Sidebar<T> section(String label) {

@@ -6,6 +6,7 @@ import dev.wiktorfila.filamcui.layout.Constraints;
 import dev.wiktorfila.filamcui.layout.FlexLayout;
 import dev.wiktorfila.filamcui.layout.Justify;
 import dev.wiktorfila.filamcui.layout.Size;
+import dev.wiktorfila.filamcui.state.State;
 import dev.wiktorfila.filamcui.style.ControlSize;
 import dev.wiktorfila.filamcui.style.InteractionState;
 import dev.wiktorfila.filamcui.style.Slot;
@@ -40,6 +41,8 @@ public final class Button extends Container<Button> {
     private IconView leading;
     private IconView trailing;
     private boolean iconOnly;
+    // Set once the button has been used as a toggle, so it is announced as one.
+    private boolean toggleButton;
 
     public Button(String text) {
         row.setJustify(Justify.CENTER);
@@ -121,9 +124,25 @@ public final class Button extends Container<Button> {
 
     /** Shows the checked state, for toggle buttons and selected tools. */
     public Button checked(boolean value) {
+        toggleButton = true;
         setState(InteractionState.CHECKED, value);
         setState(InteractionState.SELECTED, value);
         return this;
+    }
+
+    /**
+     * Makes this a toggle button for a state: it shows as checked while the state is true, and clicking flips the
+     * state. Use it for tools and view options, such as "Pin" or "Show grid".
+     */
+    public Button toggles(State<Boolean> state) {
+        Objects.requireNonNull(state);
+        watch(state, value -> checked(Boolean.TRUE.equals(value)));
+        return onClick(() -> state.update(value -> !Boolean.TRUE.equals(value)));
+    }
+
+    @Override
+    protected String narrationRole() {
+        return toggleButton ? "toggle button" : "button";
     }
 
     public boolean isChecked() {
@@ -138,11 +157,6 @@ public final class Button extends Container<Button> {
     @Override
     protected String defaultLabel() {
         return label != null ? label.text() : null;
-    }
-
-    @Override
-    protected String narrationRole() {
-        return "button";
     }
 
     @Override

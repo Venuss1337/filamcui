@@ -9,7 +9,9 @@ import dev.wiktorfila.filamcui.ui.Element;
 import dev.wiktorfila.filamcui.ui.PaintContext;
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * A Minecraft item stack, drawn by the game's item renderer, so models, enchantment glint and resource packs all
@@ -25,6 +27,10 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>Items are rendered by Minecraft and do not fade with surrounding opacity; while a transition fades them below
  * half opacity they are hidden instead.
+ *
+ * <p>Since Minecraft 26.3, item stacks can only be created once a world's registries have bound item components:
+ * on the title screen {@code new ItemStack(...)} throws. Check {@link #itemsAvailable()} before building item
+ * content in screens that can open outside a world.
  */
 public final class ItemView extends Element<ItemView> {
     private Supplier<ItemStack> stack;
@@ -44,6 +50,14 @@ public final class ItemView extends Element<ItemView> {
         this.stack = Objects.requireNonNull(stack);
         shrink(0);
         tooltip(() -> this.stack.get().getHoverName().getString(), null);
+    }
+
+    /**
+     * True when item stacks can be created: Minecraft binds item components when a world's registries load, and
+     * not before, so this is false on the title screen.
+     */
+    public static boolean itemsAvailable() {
+        return BuiltInRegistries.ITEM.wrapAsHolder(Items.STONE).areComponentsBound();
     }
 
     @Override
