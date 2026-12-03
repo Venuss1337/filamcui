@@ -1,6 +1,11 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
+// Vertex stage of anti-aliased lines and polylines. StrokeState.java writes one quad per segment, a pixel
+// wider than the line on each side so the fragment stage has room to soften the edges.
+//   UV0.x  signed distance across the line from its centre, in GUI units: minus or plus the quad's half width.
+//   UV0.y  half the width of the line itself.
+
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:projection.glsl>
 
